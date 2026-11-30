@@ -2,9 +2,11 @@
 
 ## Goal
 
-The default configuration is a decoder-only, text-only causal language model targeting approximately 4B stored parameters. It is sparse: all weights are stored, but each token visits only two experts in each MoE block.
+Each model profile is a separate YAML document consumed by the same decoder-only, text-only architecture implementation. The default reference profile, `configs/model-4b.yaml`, targets approximately 4B stored parameters. Generated profiles such as `configs/model-16gb.yaml` preserve the architectural style while scaling dimensions to a hardware budget.
 
-| Property | Default |
+The model is sparse: all weights are stored, but each token visits only the configured top-$k$ experts in each MoE block. In the reference and generated 16 GB profiles, $k=2$ and five experts are available per MoE block.
+
+| Property | 4B Reference |
 | --- | ---: |
 | Vocabulary | 32,000 |
 | Context | 4,096 tokens |
@@ -35,13 +37,38 @@ $$
 
 Each of the three MoE blocks contains five experts. The full repository estimate is 3,846,905,856 parameters (3.847B), including token and output embeddings, attention, routers, dense MLPs, and normalization. Run `make inspect` before changing shapes.
 
-The configuration validates that every expert is between 200M and 250M parameters and that the whole estimate remains between 3.8B and 4.2B. A tiny test configuration verifies that the estimator equals the real PyTorch module count.
+Every YAML records its own expected expert and total parameter ranges. For the reference profile these are 200M-250M per expert and 3.8B-4.2B total. The generated 16 GB profile records narrow bounds around 20.6M per expert and 360.6M total. A tiny test configuration verifies that the estimator equals the real PyTorch module count. This makes generated profiles independently valid rather than forcing all YAML files to look like the 4B design.
+
+Each YAML also selects a device policy: `auto`, `cuda`, or `mps`. `auto` prefers CUDA and falls back to MPS. This is a training/runtime policy and does not change parameter accounting.
 
 ## Active Compute
 
-A token traverses all attention and dense layers, but only two of five experts in each MoE layer. Roughly 6 expert instances are therefore active per token, giving about 2B parameter-class computation per token. This is not equivalent to a 2B dense model: routing, communication, and expert imbalance are material costs.
+For the 4B reference, a token traverses all attention and dense layers, but only two of five experts in each MoE layer. Roughly 6 expert instances are therefore active per token, giving about 2B parameter-class computation per token. This is not equivalent to a 2B dense model: routing, communication, and expert imbalance are material costs. Generated profiles retain the same sparse structure but have different active parameter counts.
 
-The unusually large individual experts and only three MoE layers are deliberate constraints from the request. A conventional 8-layer MoE model with 200M experts in every layer would greatly exceed 4B total parameters. If training quality is poor, consider more but smaller experts, more layers, and shared experts rather than merely increasing the router's `top_k`.
+The reference profile's unusually large individual experts and only three MoE layers are deliberate constraints from the original 4B request. A conventional 8-layer MoE model with 200M experts in every layer would greatly exceed 4B total parameters. The configuration generator scales width, intermediate sizes, layer count, and MoE layer count together; it is meant for practical hardware profiles, not exact architectural equivalence. If training quality is poor, consider more but smaller experts, more layers, and shared experts rather than merely increasing the router's `top_k`.
+
+## Generating Hardware Profiles
+
+`homebrew-configure` derives a new YAML without modifying its source. It searches candidate scales, computes the repository's exact analytical parameter estimate, and selects the largest candidate whose parameter-state estimate fits the requested VRAM budget.
+
+```bash
+make configure \
+  MODEL_CONFIG=configs/model-4b.yaml \
+  VRAM_GB=16 \
+  GENERATED_CONFIG=configs/model-16gb.yaml
+```
+
+The default estimate uses 18 bytes per parameter for mixed-precision model, gradients, and AdamW state, and reserves 45% of VRAM for activations, allocator overhead, and runtime buffers. Increase the reserve or use a lower bytes-per-parameter assumption explicitly with the CLI:
+
+```bash
+uv run homebrew-configure \
+  --source configs/model-4b.yaml \
+  --output configs/model-16gb-safe.yaml \
+  --vram-gb 16 \
+  --reserve-fraction 0.55
+```
+
+These are planning defaults, not a measured peak. The resulting file owns its full shape and its validation ranges, so it can be passed consistently to `inspect`, `preflight`, `train`, `evaluate`, and `generate`.
 
 ## Important Tradeoffs
 

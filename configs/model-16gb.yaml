@@ -1,0 +1,26 @@
+name: homebrew-moe-16gb
+device: auto
+vocab_size: 32000
+context_length: 4096
+hidden_size: 512
+num_layers: 7
+num_heads: 8
+num_kv_heads: 4
+dense_intermediate_size: 3328
+expert_intermediate_size: 20096
+num_experts: 5
+experts_per_token: 2
+moe_layers:
+- 2
+- 4
+- 5
+tie_embeddings: false
+rope_theta: 500000.0
+rms_norm_epsilon: 1.0e-06
+router_z_loss: 0.001
+router_aux_loss: 0.01
+dropout: 0.0
+expected_expert_parameters_min: 19549389
+expected_expert_parameters_max: 21607219
+expected_total_parameters_min: 342564711
+expected_total_parameters_max: 378624153

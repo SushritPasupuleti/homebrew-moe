@@ -1,8 +1,10 @@
-.PHONY: bootstrap lock inspect data tokenize preflight train generate evaluate lint test check clean
+.PHONY: bootstrap lock inspect configure data tokenize preflight train generate evaluate lint test check clean
 
 UV := uv
 PYTHON := $(UV) run
 MODEL_CONFIG ?= configs/model-4b.yaml
+GENERATED_CONFIG ?= configs/model-16gb.yaml
+VRAM_GB ?= 16
 DATA_RECIPE ?= configs/data-fineweb-edu.yaml
 RAW_DATA ?= data/raw/fineweb-edu.jsonl
 PROCESSED_DIR ?= data/processed
@@ -18,6 +20,9 @@ lock:
 
 inspect:
 	$(PYTHON) homebrew-inspect --config $(MODEL_CONFIG)
+
+configure:
+	$(PYTHON) homebrew-configure --source $(MODEL_CONFIG) --output $(GENERATED_CONFIG) --vram-gb $(VRAM_GB)
 
 data:
 	$(PYTHON) homebrew-data --recipe $(DATA_RECIPE) --output $(RAW_DATA) --max-documents $(MAX_DOCUMENTS)

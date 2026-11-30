@@ -17,3 +17,7 @@ rms_norm_epsilon: 1.0e-6
 router_z_loss: 0.001
 router_aux_loss: 0.01
 dropout: 0.0
+expected_expert_parameters_min: 200000000
+expected_expert_parameters_max: 250000000
+expected_total_parameters_min: 3800000000
+expected_total_parameters_max: 4200000000

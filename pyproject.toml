@@ -28,6 +28,7 @@ homebrew-train = "homebrew_moe.cli.train:main"
 homebrew-generate = "homebrew_moe.cli.generate:main"
 homebrew-evaluate = "homebrew_moe.cli.evaluate:main"
 homebrew-inspect = "homebrew_moe.cli.inspect:main"
+homebrew-configure = "homebrew_moe.cli.configure:main"
 
 [build-system]
 requires = ["hatchling>=1.27"]

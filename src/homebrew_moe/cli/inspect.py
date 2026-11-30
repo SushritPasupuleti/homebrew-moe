@@ -17,6 +17,9 @@ def describe(config: ModelConfig) -> dict[str, object]:
         "experts_per_token": config.experts_per_token,
         "active_expert_parameter_classes": len(config.moe_layers) * config.experts_per_token,
         "context_length": config.context_length,
+        "estimated_training_state_gib_at_18_bytes": round(
+            config.total_parameter_count * 18 / (1024**3), 3
+        ),
     }
 
 

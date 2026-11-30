@@ -28,6 +28,10 @@ class ModelConfig:
     router_z_loss: float = 1e-3
     router_aux_loss: float = 1e-2
     dropout: float = 0.0
+    expected_expert_parameters_min: int = 200_000_000
+    expected_expert_parameters_max: int = 250_000_000
+    expected_total_parameters_min: int = 3_800_000_000
+    expected_total_parameters_max: int = 4_200_000_000
 
     def validate(self) -> None:
         if self.device not in {"auto", "cuda", "mps"}:
@@ -41,13 +45,25 @@ class ModelConfig:
         if not all(0 <= layer < self.num_layers for layer in self.moe_layers):
             raise ValueError("moe_layers contains an invalid layer index")
         expert_parameters = self.expert_parameter_count
-        if not 200_000_000 <= expert_parameters <= 250_000_000:
+        if not (
+            self.expected_expert_parameters_min
+            <= expert_parameters
+            <= self.expected_expert_parameters_max
+        ):
             raise ValueError(
-                f"each expert is {expert_parameters:,} parameters; expected 200M-250M"
+                f"each expert is {expert_parameters:,}; expected "
+                f"{self.expected_expert_parameters_min:,}-"
+                f"{self.expected_expert_parameters_max:,}"
             )
-        if not 3_800_000_000 <= self.total_parameter_count <= 4_200_000_000:
+        if not (
+            self.expected_total_parameters_min
+            <= self.total_parameter_count
+            <= self.expected_total_parameters_max
+        ):
             raise ValueError(
-                f"model estimate is {self.total_parameter_count:,}; expected approximately 4B"
+                f"model estimate is {self.total_parameter_count:,}; expected "
+                f"{self.expected_total_parameters_min:,}-"
+                f"{self.expected_total_parameters_max:,}"
             )
 
     @property
