@@ -2,6 +2,8 @@
 
 A research scaffold for designing a custom text-only mixture-of-experts language model from scratch. The default is 3.847B stored parameters, with 226.5M-parameter experts, grouped-query attention, RoPE, top-2 routing, and an end-to-end PyTorch data/training loop.
 
+This became easier to implement thanks to AI assistance, and helped me focus on the research aspects rather than boilerplate engineering. The repository is intended as a learning and experimentation scaffold to try and explore different mixture-of-experts designs and training strategies.
+
 The project does not include a corpus or weights. It is a transparent starting point: model shapes, parameter estimates, data provenance, tokenizer packing, distributed training, evaluation, and generation are all source code in this repository.
 
 ## Quick Start

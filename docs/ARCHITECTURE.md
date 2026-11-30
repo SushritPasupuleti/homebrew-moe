@@ -6,6 +6,81 @@ Each model profile is a separate YAML document consumed by the same decoder-only
 
 The model is sparse: all weights are stored, but each token visits only the configured top-$k$ experts in each MoE block. In the reference and generated 16 GB profiles, $k=2$ and five experts are available per MoE block.
 
+## 4B Architecture Diagram
+
+```mermaid
+flowchart LR
+    T["Token IDs<br/>32,000 vocabulary"] --> TE["Token Embedding<br/>32,000 x 2,304"]
+    TE --> D0
+
+    subgraph Stack["8 Decoder Blocks"]
+        D0["Block 0<br/>Dense MLP"]
+        D1["Block 1<br/>Sparse MoE"]
+        D2["Block 2<br/>Dense MLP"]
+        D3["Block 3<br/>Sparse MoE"]
+        D4["Block 4<br/>Dense MLP"]
+        D5["Block 5<br/>Sparse MoE"]
+        D6["Block 6<br/>Dense MLP"]
+        D7["Block 7<br/>Dense MLP"]
+        D0 --> D1 --> D2 --> D3 --> D4 --> D5 --> D6 --> D7
+    end
+
+    D7 --> N["Final RMSNorm"]
+    N --> LH["LM Head<br/>Tied? No in 4B profile"]
+    LH --> P["Next-Token Logits<br/>32,000 per position"]
+
+    subgraph Block["One Decoder Block"]
+        X["Hidden states"] --> ATTN_N["RMSNorm"]
+        ATTN_N --> GQA["Grouped-Query Self-Attention<br/>24 Q heads / 8 KV heads<br/>RoPE + causal mask"]
+        X --> ATT_RES["Residual add"]
+        GQA --> ATT_RES
+        ATT_RES --> FFN_N["RMSNorm"]
+        FFN_N --> FFN["Dense MLP or Sparse MoE"]
+        ATT_RES --> FF_RES["Residual add"]
+        FFN --> FF_RES
+    end
+
+    subgraph Dense["Dense MLP"]
+        DU["Up projection<br/>2,304 -> 8,192"] --> DG["GELU"]
+        DG --> DD["Down projection<br/>8,192 -> 2,304"]
+    end
+
+    subgraph MoE["Sparse MoE"]
+        R["Router logits<br/>2,304 -> 5"]
+        R --> T2["Top-2 softmax"]
+        T2 --> E1["Expert 1"]
+        T2 --> E2["Expert 2"]
+        T2 --> E3["Expert 3"]
+        T2 --> E4["Expert 4"]
+        T2 --> E5["Expert 5"]
+        E1 --> W["Renormalized weighted sum"]
+        E2 --> W
+        E3 -.-> W
+        E4 -.-> W
+        E5 -.-> W
+    end
+
+    FFN -.-> Dense
+    FFN -.-> MoE
+```
+
+An expert is a two-matrix GELU MLP:
+
+$$
+\operatorname{Expert}(x)=W_\text{down}\,\operatorname{GELU}(W_\text{up}x)
+$$
+
+For token $x$, the router produces logits $r=xW_\text{router}^\top$, then probabilities
+$p=\operatorname{softmax}(r)$. The implementation selects the top two experts and renormalizes
+their two weights:
+
+$$
+e_i=\operatorname{top2}(p),\qquad
+y=\sum_{i\in e_i}\frac{p_i}{p_1+p_2}\operatorname{Expert}_i(x)
+$$
+
+This is a decoder-only language model: context flows left to right, every self-attention mask is causal, and the LM head predicts the next token.
+
 | Property | 4B Reference |
 | --- | ---: |
 | Vocabulary | 32,000 |
