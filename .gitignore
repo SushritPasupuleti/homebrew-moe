@@ -219,5 +219,11 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
+# Project-generated training artifacts
+data/
+artifacts/
+.checkpoints/
+wandb/
+
 # Streamlit
 .streamlit/secrets.toml

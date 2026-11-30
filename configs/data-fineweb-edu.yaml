@@ -1,0 +1,8 @@
+dataset: HuggingFaceFW/fineweb-edu
+config: sample-10BT
+split: train
+text_column: text
+streaming: true
+license: ODC-BY-1.0 for the FineWeb dataset compilation; underlying documents retain source terms
+source_url: https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
+notes: Educational English subset. Review source removal and retention requirements before training.

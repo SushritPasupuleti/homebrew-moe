@@ -1,0 +1,19 @@
+name: homebrew-moe-4b
+device: auto
+vocab_size: 32000
+context_length: 4096
+hidden_size: 2304
+num_layers: 8
+num_heads: 24
+num_kv_heads: 8
+dense_intermediate_size: 8192
+expert_intermediate_size: 49152
+num_experts: 5
+experts_per_token: 2
+moe_layers: [1, 3, 5]
+tie_embeddings: false
+rope_theta: 500000.0
+rms_norm_epsilon: 1.0e-6
+router_z_loss: 0.001
+router_aux_loss: 0.01
+dropout: 0.0

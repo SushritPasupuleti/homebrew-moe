@@ -1,0 +1,48 @@
+[project]
+name = "homebrew-moe"
+version = "0.1.0"
+description = "A research scaffold for training a small text-only mixture-of-experts language model."
+readme = "README.md"
+requires-python = ">=3.14"
+license = { text = "MIT" }
+authors = [{ name = "homebrew-moe contributors" }]
+dependencies = [
+  "datasets>=4.0",
+  "pyyaml>=6.0.2",
+  "safetensors>=0.6",
+  "tokenizers>=0.22",
+  "torch>=2.8",
+  "tqdm>=4.67",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.4",
+  "ruff>=0.13",
+]
+
+[project.scripts]
+homebrew-data = "homebrew_moe.cli.data:main"
+homebrew-tokenize = "homebrew_moe.cli.tokenize:main"
+homebrew-train = "homebrew_moe.cli.train:main"
+homebrew-generate = "homebrew_moe.cli.generate:main"
+homebrew-evaluate = "homebrew_moe.cli.evaluate:main"
+homebrew-inspect = "homebrew_moe.cli.inspect:main"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/homebrew_moe"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
